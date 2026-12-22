@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>KEIVAN AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:tahoma,Arial}
+header{padding:20px;background:#151d31;text-align:center;border-bottom:1px solid #394563}
+.logo{margin:auto;width:55px;height:55px;border-radius:17px;background:linear-gradient(135deg,#9aa7ff,#5946c9);display:grid;place-items:center;font-size:28px;font-weight:bold}
+h1{font-size:23px;margin:10px}
+main{max-width:700px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;margin-bottom:15px}
+button{border:0;border-radius:12px;padding:12px;background:#6578e8;color:white;font-size:14px;font-weight:bold;cursor:pointer}
+nav button{flex:1;background:#202c45}
+nav button.active{background:#6578e8}
+.panel{display:none}.panel.active{display:block}
+.card{background:#151d31;padding:17px;border-radius:17px;margin-bottom:15px;border:1px solid #303d58}
+p{line-height:2;color:#c5cee0}
+#messages{height:42vh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.msg{padding:12px;border-radius:14px;max-width:90%;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#202c45;align-self:flex-start}
+.user{background:#4659a4;align-self:flex-end}
+textarea,input{width:100%;padding:13px;border-radius:12px;border:1px solid #394563;background:#0d1527;color:white;font:inherit;margin:7px 0}
+textarea{min-height:90px}
+.row{display:flex;gap:7px}
+.row textarea{flex:1}
+.small{font-size:12px;color:#aab6ce}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">K</div>
+<h1>KEIVAN AI</h1>
+<div>دستیار هوشمند و سازنده پروژه</div>
+</header>
+<main>
+<nav>
+<button class="active" onclick="show('chat',this)">گفت‌وگو</button>
+<button onclick="show('builder',this)">ساخت پروژه</button>
+<button onclick="show('settings',this)">تنظیمات</button>
+</nav>
+
+<section id="chat" class="panel active">
+<div class="card">
+<strong>سلام! من کیوان AI هستم.</strong>
+<p>برای گفت‌وگو، طراحی سایت، ساخت برنامه و دریافت راهنمایی آماده‌ام.</p>
+</div>
+<div id="messages">
+<div class="msg bot">سلام! چه پروژه‌ای می‌خواهی بسازیم؟</div>
+</div>
+<div class="row">
+<textarea id="message" placeholder="پیامت را بنویس..."></textarea>
+</div>
+<div class="row">
+<button onclick="send()">ارسال پیام</button>
+<button onclick="voice()">🎙 میکروفون</button>
+</div>
+<p class="small" id="status">برای پاسخ هوشمند، سرور باید متصل شود.</p>
+</section>
+
+<section id="builder" class="panel">
+<div class="card">
+<h3>سازنده پروژه‌های هوشمند</h3>
+<p>نوع برنامه، سایت، فروشگاه یا بازی موردنظرت را توضیح بده.</p>
+<input id="projectName" placeholder="نام پروژه">
+<textarea id="idea" placeholder="توضیح کامل پروژه و امکانات آن"></textarea>
+<button onclick="build()">ارسال درخواست ساخت</button>
+<div id="result"></div>
+</div>
+</section>
+
+<section id="settings" class="panel">
+<div class="card">
+<h3>اتصال به هوش مصنوعی</h3>
+<p>نشانی سرور امن API خودت را وارد کن.</p>
+<input id="server" type="url" placeholder="https://example.com/api/chat">
+<button onclick="save()">ذخیره تنظیمات</button>
+<p class="small">کلید محرمانه API را در این فایل قرار نده. آن را فقط در سرور نگهداری کن.</p>
+</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+$('server').value=localStorage.getItem('keivan_server')||'';
+
+function show(id,btn){
+ document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ $(id).classList.add('active');
+ btn.classList.add('active');
+}
+function save(){
+ localStorage.setItem('keivan_server',$('server').value.trim());
+ alert('تنظیمات ذخیره شد');
+}
+function add(text,type){
+ let d=document.createElement('div');
+ d.className='msg '+type;
+ d.textContent=text;
+ $('messages').appendChild(d);
+ $('messages').scrollTop=$('messages').scrollHeight;
+}
+async function requestAI(message){
+ let url=localStorage.getItem('keivan_server');
+ if(!url)return 'هنوز سرور هوش مصنوعی متصل نشده است. ابتدا نشانی API را در تنظیمات وارد کن.';
+ try{
+  let r=await fetch(url,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:message})
+  });
+  if(!r.ok)throw Error('خطای سرور '+r.status);
+  let d=await r.json();
+  return d.reply||d.response||d.message||'پاسخ دریافت شد.';
+ }catch(e){return 'ارتباط با سرور برقرار نشد: '+e.message;}
+}
+async function send(){
+ let m=$('message').value.trim();
+ if(!m)return;
+ $('message').value='';
+ add(m,'user');
+ let answer=await requestAI(m);
+ add(answer,'bot');
+}
+async function build(){
+ let name=$('projectName').value.trim();
+ let idea=$('idea').value.trim();
+ if(!idea){alert('توضیح پروژه را وارد کن');return;}
+ $('result').textContent='در حال ارسال درخواست...';
+ let answer=await requestAI('برای پروژه '+name+' با این مشخصات نقشه راه و ساختار فنی تهیه کن: '+idea);
+ $('result').textContent=answer;
+}
+function voice(){
+ let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){alert('مرورگر از تشخیص گفتار پشتیبانی نمی‌کند');return;}
+ let rec=new R();
+ rec.lang='fa-IR';
+ rec.onresult=e=>$('message').value=e.results[0][0].transcript;
+ rec.start();
+}
+</script>
+</body>
+</html>
